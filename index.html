@@ -295,12 +295,15 @@ def missed_request():
         return "", 200
 
     data = request.get_json(silent=True) or {}
+    reason = _clean(data.get("reason"), 20)
     row = {
         "session_id": _clean(data.get("session_id"), 100) or None,
+        "ip_hash":    hash_ip(get_client_ip()),   # lets the dashboard show this visitor's chat history
         "name":       _clean(data.get("name"), 200) or None,
         "email":      _clean(data.get("email"), 200) or None,
         "phone":      _clean(data.get("phone"), 50) or None,
         "message":    _clean(data.get("message"), 2000) or None,
+        "reason":     reason if reason in ("no_agents", "timeout") else None,
     }
     if not row["email"] and not row["phone"]:
         return jsonify({"error": "An email or phone number is required"}), 400
