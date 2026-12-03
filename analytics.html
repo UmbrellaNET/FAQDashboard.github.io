@@ -3,41 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>UmbrellaNet - Analytics</title>
-
-  <link rel="apple-touch-icon" sizes="180x180" href="img/logo.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="img/logo.svg">
-  <link rel="icon" type="image/png" sizes="16x16" href="img/logo.svg">
+  <title>UmbrellaNet – Analytics</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root{
-      --bg:#1c1a2e;
-      --primary:#5E185B;
-      --accent:#CE3EC0;
-      --secondary:#32c245;
-      --muted:#2b2b44;
-      --text:#f1e6f9;
-      --card:#2a2740;
+      --bg:#1c1a2e; --primary:#5E185B; --accent:#CE3EC0; --muted:#2b2b44; --text:#f1e6f9; --card:#2a2740;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
     }
     *{box-sizing:border-box}
     body{margin:0; background:var(--bg); color:var(--text); display:flex;}
 
-    .sidebar{width:240px;background:var(--card);padding:20px;height:100vh;position:sticky;top:0;border-right:1px solid #333}
+    .sidebar{width:240px;background:var(--card);padding:20px;height:100vh;position:sticky;top:0;border-right:1px solid #333;flex-shrink:0}
     .brand{display:flex;gap:12px;align-items:center;margin-bottom:20px}
-    .logo{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
-    .brand h1{font-size:18px;margin:0}
+    .logo{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+    .logo-img{width:60px;height:60px;object-fit:contain}
+    .brand h1{font-size:18px;margin:0;color:#fff}
+    .brand .sub{font-size:12px;color:#fff}
     .nav{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-    .nav a{color:var(--text);text-decoration:none;padding:10px;border-radius:8px}
+    .nav a{color:var(--text);text-decoration:none;padding:10px;border-radius:8px;display:flex;align-items:center}
     .nav a:hover{background:var(--muted)}
-    .nav a.active{background:var(--primary);color:white}
+    .nav a.active{background:var(--primary);color:#fff}
+    #missedBadge{background:#ef4444;color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:10px;display:none;align-items:center;justify-content:center;margin-left:auto;padding:0 5px}
 
-    .main{flex:1;display:flex;flex-direction:column;height:100vh}
-    .topbar{height:60px;background:var(--card);display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #333}
-    .container{flex:1;overflow-y:auto;color:white;max-width:1200px;margin:0 auto;padding:20px;width:100%}
+    .main{flex:1;display:flex;flex-direction:column;height:100vh;min-width:0}
+    .topbar{height:60px;background:var(--card);display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #333;flex-shrink:0}
+    .container{flex:1;overflow-y:auto;color:#fff;max-width:1200px;margin:0 auto;padding:20px;width:100%}
 
     .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:20px}
     .card{background:var(--card);padding:20px;border-radius:12px;text-align:center;border:1px solid #333}
@@ -47,68 +41,44 @@
 
     .chart-container{margin-top:30px;background:var(--card);padding:20px;border-radius:12px;border:1px solid #333}
     .chart-wrapper{position:relative;width:100%;height:320px;}
-    .chart-wrapper canvas{position:absolute;top:0;left:0;width:100%!important;height:100%!important;}
-
     .date-filter-container{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
     select,input{padding:8px 12px;border-radius:8px;border:1px solid #353042;background:transparent;color:var(--text)}
-    button{padding:8px 16px;border-radius:8px;border:none;background:var(--primary);color:white;cursor:pointer;transition:opacity 0.2s}
+    button{padding:8px 16px;border-radius:8px;border:none;background:var(--primary);color:#fff;cursor:pointer;transition:opacity 0.2s}
     button:hover{opacity:0.9}
     button.secondary{background:transparent;border:1px solid var(--primary)}
 
-    .loading{display:flex;justify-content:center;align-items:center;height:200px}
+    .loading{display:none;justify-content:center;align-items:center;height:200px}
     .loading-spinner{width:40px;height:40px;border:4px solid rgba(255,255,255,0.1);border-radius:50%;border-top:4px solid var(--accent);animation:spin 1s linear infinite}
-    @keyframes spin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
 
     .muted{color:#888;font-size:13px}
     .status{margin-top:10px;padding:10px;border-radius:8px;display:none}
-    .success{background:rgba(9,241,40,0.1);border:1px solid var(--accent);color:var(--accent)}
     .error{background:rgba(255,100,100,0.1);border:1px solid #ff6464;color:#ff6464}
 
     .insights-panel{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
     .insight-card{background:var(--card);padding:15px;border-radius:8px;border:1px solid #333}
     .insight-title{font-size:14px;color:#ccc;margin-bottom:10px}
     .insight-list{list-style:none;padding:0;margin:0}
-    .insight-list li{padding:8px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between}
+    .insight-list li{padding:8px 0;border-bottom:1px solid #333;display:flex;justify-content:space-between;gap:10px}
     .insight-list li:last-child{border-bottom:none}
 
-    .logo-img{width:60px;height:60px;object-fit:contain}
-    .no-ts-warning{background:rgba(255,200,0,0.1);border:1px solid #ffcc00;color:#ffcc00;padding:10px;border-radius:8px;margin-top:10px;font-size:13px;display:none;}
-
-    @media (max-width:1000px){.sidebar{display:none}}
+    @media (max-width:1000px){.sidebar{display:none}.insights-panel{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo">
-        <img src="img/logo.svg" alt="" class="logo-img">
-      </div>
+      <div class="logo"><img src="img/logo.svg" alt="" class="logo-img"></div>
       <div>
-        <h1 style="color:#fff;">UmbrellaNet</h1>
-        <div style="font-size:12px;color:white">Admin Dashboard</div>
+        <h1>UmbrellaNet</h1>
+        <div class="sub">Admin Dashboard</div>
       </div>
     </div>
     <nav class="nav">
       <a href="chats.html">Chats</a>
       <a href="analytics.html" class="active">Analytics</a>
       <a href="agent.html">Agent</a>
-      <a href="missed.html">
-                Missed Agent Requests
-                <span id="missedBadge" style="
-                    background:#ef4444;
-                    color:white;
-                    font-size:11px;
-                    font-weight:700;
-                    min-width:20px;
-                    height:20px;
-                    border-radius:10px;
-                    display:none;
-                    align-items:center;
-                    justify-content:center;
-                    margin-left:auto;
-                    padding:0 5px;
-                  ">0</span>
-            </a>
+      <a href="missed.html">Missed Agent Requests <span id="missedBadge">0</span></a>
       <a href="index2.html">Dashboard</a>
     </nav>
   </aside>
@@ -116,28 +86,25 @@
   <div class="main">
     <div class="topbar">
       <div>📊 Analytics Dashboard</div>
-      <div class="muted">Admin User • <span id="lastUpdated">Last updated: -</span></div>
+      <div class="muted"><span id="adminEmail">Admin</span> • <span id="lastUpdated">Last updated: –</span></div>
     </div>
 
     <div class="container">
-      <h1 style="color:#5E185B;">Chatbot Performance Analytics</h1>
-      <div class="muted">Real-time insights into user interactions and engagement</div>
+      <h1 style="color:#EBB2E6;margin:0 0 4px;">Chatbot Performance Analytics</h1>
+      <div class="muted">Visitor activity and conversations with the assistant. Refreshes every 10 minutes.</div>
 
-      <div id="connectionStatus" class="status success">✅ Successfully connected to database</div>
       <div id="errorStatus" class="status error"></div>
-      <div id="noTsWarning" class="no-ts-warning">⚠️ Some or all messages have no timestamp — they are counted under the month they were loaded. For accurate charts, ensure your backend stores a <code>timestamp</code> field on each message.</div>
 
-      <!-- Key Metrics Cards -->
       <div class="cards">
         <div class="card">
-          <h3>👥 Total Users</h3>
+          <h3>👥 Total Visitors</h3>
           <div class="value" id="totalUsers">0</div>
-          <div class="subtitle">Unique IP addresses</div>
+          <div class="subtitle">Unique network addresses, all time</div>
         </div>
         <div class="card">
-          <h3>📱 Active Users (30d)</h3>
+          <h3>📱 Active Visitors (30d)</h3>
           <div class="value" id="activeUsers">0</div>
-          <div class="subtitle">Last 30 days</div>
+          <div class="subtitle">Seen in the last 30 days</div>
         </div>
         <div class="card">
           <h3>💬 Conversations</h3>
@@ -147,128 +114,106 @@
         <div class="card">
           <h3>📨 Total Messages</h3>
           <div class="value" id="totalMessages">0</div>
-          <div class="subtitle">All messages</div>
+          <div class="subtitle">All time</div>
         </div>
       </div>
 
       <div class="cards" style="margin-top:10px">
         <div class="card">
-          <h3>📊 Avg. Messages/Conversation</h3>
+          <h3>📊 Avg. Messages per Conversation</h3>
           <div class="value" id="avgMessages">0</div>
-          <div class="subtitle">Message density</div>
+          <div class="subtitle">All time</div>
         </div>
         <div class="card">
-          <h3>👤 New Users</h3>
+          <h3>👤 New Visitors</h3>
           <div class="value" id="newUsers">0</div>
-          <div class="subtitle">In selected range</div>
+          <div class="subtitle">First seen in selected range</div>
         </div>
         <div class="card">
-          <h3>🔄 User Retention</h3>
+          <h3>🔄 Returning Visitors</h3>
           <div class="value" id="retention">0%</div>
-          <div class="subtitle">Returning users</div>
+          <div class="subtitle">Came back on a later day</div>
         </div>
         <div class="card">
-          <h3>⏱️ Response Rate</h3>
+          <h3>⏱️ Reply Rate</h3>
           <div class="value" id="responseRate">0%</div>
-          <div class="subtitle">Bot responses</div>
+          <div class="subtitle">Assistant replies per user message</div>
         </div>
       </div>
 
-      <!-- Chart Section -->
       <div class="chart-container">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
-          <h3 style="color:#fff;margin:0">📈 User Interactions Over Time</h3>
+          <h3 style="color:#fff;margin:0">📈 Messages per Month</h3>
           <div class="date-filter-container">
-            <input type="date" id="startDate">
+            <input type="date" id="startDate" aria-label="Start date">
             <span class="muted">to</span>
-            <input type="date" id="endDate">
+            <input type="date" id="endDate" aria-label="End date">
             <button id="applyDateFilter">Apply Filter</button>
             <button id="refreshBtn" class="secondary">🔄 Refresh</button>
           </div>
         </div>
 
-        <div id="loadingChart" class="loading" style="display:none">
-          <div class="loading-spinner"></div>
-        </div>
-
-        <div class="chart-wrapper">
-          <canvas id="barChart" style="display:none;"></canvas>
-        </div>
+        <div id="loadingChart" class="loading"><div class="loading-spinner"></div></div>
+        <div class="chart-wrapper"><canvas id="barChart"></canvas></div>
       </div>
 
-      <!-- Insights Panel -->
       <div class="insights-panel">
         <div class="insight-card">
-          <div class="insight-title">🔥 Top Active Sessions</div>
-          <ul class="insight-list" id="topUsers"><li>Loading...</li></ul>
+          <div class="insight-title">🔥 Most Active Visitors</div>
+          <ul class="insight-list" id="topUsers"><li>Loading…</li></ul>
         </div>
         <div class="insight-card">
           <div class="insight-title">📊 Message Distribution</div>
-          <ul class="insight-list" id="messageStats"><li>Loading...</li></ul>
+          <ul class="insight-list" id="messageStats"><li>Loading…</li></ul>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+  <script src="js/firebase-init.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/missed-badge.js"></script>
+
   <script>
-    // ── CONFIG ────────────────────────────────────────────────────────────────
-    const REDIS_URL   = "https://quiet-snapper-78920.upstash.io";
-    // FIXED: corrected token (removed stray 'u' that broke auth)
-    const REDIS_TOKEN = "gQAAAAAAATRIAAIncDFmMTQwZmQyMTcyNDY0MWNkYmZkOGY0MDM3MjljODM3N3AxNzg5MjA";
+    const $ = (id) => document.getElementById(id);
+    let chart = null;
+    let refreshTimer = null;
+    let requestCount = 0;     // ignores a slow answer after a newer request was sent
 
-    // Python backend key: umbrellanet_chat_{ipHash16}_{sessionId}
-    // Storage: Redis LIST via RPUSH. Each item: JSON { role, text, timestamp? }
-    // First 2 items are system-prompt bootstrap — always skip them
-    const BOOTSTRAP_SKIP = 2;
+    // Default range: the last six months
+    const today = new Date();
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setDate(sixMonthsAgo.getDate() - 182);
+    $('startDate').value = toDay(sixMonthsAgo);
+    $('endDate').value = toDay(today);
 
-    const ctx            = document.getElementById('barChart').getContext('2d');
-    const startDateElem  = document.getElementById('startDate');
-    const endDateElem    = document.getElementById('endDate');
-    const loadingElem    = document.getElementById('loadingChart');
-    const chartCanvas    = document.getElementById('barChart');
-    const connectionStatus = document.getElementById('connectionStatus');
-    const errorStatus    = document.getElementById('errorStatus');
-    const noTsWarning    = document.getElementById('noTsWarning');
-    const lastUpdatedElem = document.getElementById('lastUpdated');
+    requireSignIn((user) => {
+      $('adminEmail').textContent = user.email || 'Admin';
+      startMissedBadge();
+      initChart();
+      fetchData();
+      refreshTimer = setInterval(fetchData, 600000);
+    });
 
-    // Default date range: last 6 months
-    const endDate   = new Date();
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - 182);
-    startDateElem.valueAsDate = startDate;
-    endDateElem.valueAsDate   = endDate;
+    window.addEventListener('beforeunload', () => { if (refreshTimer) clearInterval(refreshTimer); });
+    $('applyDateFilter').addEventListener('click', fetchData);
+    $('refreshBtn').addEventListener('click', fetchData);
 
-    let chart;
-    let refreshTimer;
-
-    // ── Chart init ────────────────────────────────────────────────────────────
+    // ── Chart ────────────────────────────────────────────────────────────────
     function initChart() {
-      chart = new Chart(ctx, {
+      chart = new Chart($('barChart').getContext('2d'), {
         type: 'bar',
-        data: {
-          labels: [],
-          datasets: [{
-            label: 'User Interactions',
-            data: [],
-            backgroundColor: '#CE3EC0',
-            borderRadius: 6,
-            barPercentage: 0.1
-          }]
-        },
+        data: { labels: [], datasets: [{ label: 'Messages', data: [], backgroundColor: '#CE3EC0', borderRadius: 6, barPercentage: 0.6 }] },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            y: {
-              beginAtZero: true,
-              ticks: { color: '#f1e6f9', precision: 0 },
-              grid: { color: 'rgba(255,255,255,0.1)' },
-              title: { display: true, text: 'Number of Interactions', color: '#888' }
-            },
-            x: {
-              ticks: { color: '#f1e6f9', maxRotation: 45 },
-              grid: { display: false }
-            }
+            y: { beginAtZero: true, ticks: { color: '#f1e6f9', precision: 0 }, grid: { color: 'rgba(255,255,255,0.1)' },
+                 title: { display: true, text: 'Messages', color: '#888' } },
+            x: { ticks: { color: '#f1e6f9', maxRotation: 45 }, grid: { display: false } }
           },
           plugins: {
             legend: { labels: { color: '#f1e6f9' } },
@@ -278,342 +223,97 @@
       });
     }
 
-    // ── Timestamp extractor (now actually used) ───────────────────────────────
-    // Returns a Date or null. Falls back gracefully across many field names/formats.
-    function extractTimestamp(msg) {
-      if (!msg) return null;
-
-      const fields = ['timestamp', 'createdAt', 'created_at', 'time', 'date', 'ts', 'created', 'sentAt', 'sent_at'];
-
-      for (const field of fields) {
-        const value = msg[field];
-        if (value === undefined || value === null) continue;
-
-        if (typeof value === 'number') {
-          // Unix seconds vs ms heuristic
-          const d = new Date(value > 1e10 ? value : value * 1000);
-          if (!isNaN(d)) return d;
-        }
-
-        if (typeof value === 'string') {
-          if (/^\d+$/.test(value)) {
-            const n = parseInt(value, 10);
-            const d = new Date(n > 1e10 ? n : n * 1000);
-            if (!isNaN(d)) return d;
-          }
-          const d = new Date(value);
-          if (!isNaN(d)) return d;
-        }
-      }
-
-      // Firestore _seconds
-      if (msg._seconds) return new Date(msg._seconds * 1000);
-
-      return null;
-    }
-
-    // ── Key helpers ───────────────────────────────────────────────────────────
-    function parseSessionKey(key) {
-      const s = key.replace(/^umbrellanet_chat_/, '');
-      const m = s.match(/^([0-9a-f]{16})_(.+)$/i);
-      return m ? { ipHash: m[1], sessionId: m[2] } : { ipHash: 'unknown', sessionId: s };
-    }
-
-    function detectMessageRole(msg) {
-      if (!msg) return 'unknown';
-      const r = (msg.role || '').toLowerCase();
-      if (r === 'user') return 'user';
-      if (r === 'model' || r === 'assistant' || r === 'bot') return 'bot';
-      return 'user';
-    }
-
-    // ── Upstash REST helpers ──────────────────────────────────────────────────
-    async function upstash(path) {
-      const res = await fetch(REDIS_URL + path, {
-        headers: { Authorization: `Bearer ${REDIS_TOKEN}` }
-      });
-      if (!res.ok) throw new Error(`Upstash ${res.status}: ${await res.text()}`);
-      return res.json();
-    }
-
-    async function scanAllKeys(pattern = "umbrellanet_chat_*") {
-      let allKeys = [], cursor = '0';
-      do {
-        const j = await upstash(`/scan/${cursor}?match=${encodeURIComponent(pattern)}&count=100`);
-        cursor = j.result[0];
-        allKeys.push(...(j.result[1] || []));
-      } while (cursor !== '0');
-      return [...new Set(allKeys)];
-    }
-
-    async function fetchSessionTurns(key) {
-      try {
-        const j = await upstash(`/lrange/${encodeURIComponent(key)}/0/-1`);
-        return (j.result || [])
-          .map(s => { try { return JSON.parse(s); } catch { return null; } })
-          .filter(Boolean);
-      } catch { return []; }
-    }
-
-    // ── Main fetch ────────────────────────────────────────────────────────────
+    // ── Load ─────────────────────────────────────────────────────────────────
     async function fetchData() {
-      showLoading();
+      const start = $('startDate').value;
+      const end = $('endDate').value;
+      if (!start || !end || start > end) {
+        showError('Please choose a start date that is on or before the end date.');
+        return;
+      }
+
+      const thisRequest = ++requestCount;
+      $('errorStatus').style.display = 'none';
+      $('loadingChart').style.display = 'flex';
+
       try {
-        errorStatus.style.display  = 'none';
-        noTsWarning.style.display  = 'none';
-
-        const keys = await scanAllKeys("umbrellanet_chat_*");
-        if (!keys.length) throw new Error("No session keys found in database");
-
-        const results = await Promise.allSettled(
-          keys.map(async key => ({ key, turns: await fetchSessionTurns(key) }))
-        );
-
-        const allSessions = results
-          .filter(r => r.status === 'fulfilled' && r.value.turns.length > BOOTSTRAP_SKIP)
-          .map(r => r.value);
-
-        if (!allSessions.length) throw new Error("No sessions with real messages found");
-
-        const filterStart = new Date(startDateElem.value);
-        const filterEnd   = new Date(endDateElem.value);
-        filterEnd.setHours(23, 59, 59, 999);
-
-        const stats = calculateStats(allSessions, filterStart, filterEnd);
-        updateCards(stats);
-        updateChart(stats.monthlyData);
-        updateInsights(stats);
-
-        
-
-        connectionStatus.style.display = 'block';
-        lastUpdatedElem.textContent     = new Date().toLocaleTimeString();
-
+        const s = await api(`/api/admin/analytics?start=${start}&end=${end}`);
+        if (thisRequest !== requestCount) return;
+        updateCards(s);
+        updateChart(s.monthly || [], start, end);
+        updateInsights(s);
+        $('lastUpdated').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
       } catch (err) {
-        console.error("fetchData error:", err);
-        connectionStatus.style.display = 'none';
-        errorStatus.style.display      = 'block';
-        errorStatus.textContent        = `Error: ${err.message}`;
+        if (thisRequest !== requestCount) return;
+        console.error(err);
+        showError(err.status === 403 ? 'Your account is not approved to view analytics.' : 'Error: ' + err.message);
       } finally {
-        hideLoading();
+        if (thisRequest === requestCount) $('loadingChart').style.display = 'none';
       }
     }
 
-    // ── Missed requests badge ────────────────────────────────────
-    (async function () {
-      const UPSTASH_URL   = 'https://quiet-snapper-78920.upstash.io';
-      const UPSTASH_TOKEN = 'gQAAAAAAATRIAAIncDFmMTQwZmQyMTcyNDY0MWNkYmZkOGY0MDM3MjljODM3N3AxNzg5MjA';
-    
-      async function upstash(path) {
-        const r = await fetch(UPSTASH_URL + path, {
-          headers: { Authorization: `Bearer ${UPSTASH_TOKEN}` }
-        });
-        return r.json();
-      }
-    
-      async function refreshMissedBadge() {
-        try {
-          // Total missed requests
-          const lenRes  = await upstash('/llen/umbrellanet_missed_requests');
-          const total   = lenRes.result || 0;
-    
-          // Seen IDs
-          const seenRes = await upstash('/smembers/umbrellanet_missed_seen');
-          const seen    = (seenRes.result || []).length;
-    
-          const unseen  = Math.max(0, total - seen);
-          const badge   = document.getElementById('missedBadge');
-          if (!badge) return;
-          badge.textContent = unseen;
-          badge.style.display = unseen > 0 ? 'inline-flex' : 'none';
-        } catch (e) {
-          console.warn('Badge fetch failed', e);
-        }
-      }
-    
-      // Listen for real-time pushes from the chat widget
-      const bc = new BroadcastChannel('umbrellanet_livechat');
-      bc.onmessage = (ev) => {
-        if (ev.data?.type === 'MISSED_REQUEST') refreshMissedBadge();
-      };
-    
-      refreshMissedBadge();
-      setInterval(refreshMissedBadge, 60000); // re-check every minute
-    })();
-
-    // ── Stats calculation ─────────────────────────────────────────────────────
-    function calculateStats(sessions, startDate, endDate) {
-      let totalMessages     = 0;
-      let totalUserMessages = 0;
-      let totalBotMessages  = 0;
-      let sessionsInRange   = 0;
-      let activeSessions30d = 0;
-      let missingTimestamps = 0;
-
-      const now             = new Date();
-      const thirtyDaysAgo   = new Date(Date.now() - 30 * 864e5);
-      const monthlyInteractions = {};
-      const sessionActivity     = new Map();  // ipHash → { first, last }
-      const sessionMsgCount     = new Map();  // ipHash → total msg count
-
-      sessions.forEach(({ key, turns }) => {
-        const { ipHash } = parseSessionKey(key);
-        const real = turns.slice(BOOTSTRAP_SKIP);
-        if (!real.length) return;
-
-        let sessStart = null, sessEnd = null;
-
-        real.forEach(turn => {
-          if (!turn || !turn.text) return;
-
-          // FIX: use extractTimestamp properly, fall back to now so chart always shows data
-          let ts = extractTimestamp(turn);
-          if (!ts || isNaN(ts)) {
-            ts = now;
-            missingTimestamps++;
-          }
-
-          const role = detectMessageRole(turn);
-          totalMessages++;
-          if (role === 'user')     totalUserMessages++;
-          else if (role === 'bot') totalBotMessages++;
-
-          // Always bucket into monthly data
-          const mk = `${ts.getFullYear()}-${String(ts.getMonth()+1).padStart(2,'0')}`;
-          monthlyInteractions[mk] = (monthlyInteractions[mk] || 0) + 1;
-
-          if (!sessStart || ts < sessStart) sessStart = ts;
-          if (!sessEnd   || ts > sessEnd)   sessEnd   = ts;
-
-          sessionMsgCount.set(ipHash, (sessionMsgCount.get(ipHash) || 0) + 1);
-        });
-
-        if (sessStart) {
-          const ex = sessionActivity.get(ipHash) || { first: sessStart, last: sessEnd || sessStart };
-          if (sessStart < ex.first) ex.first = sessStart;
-          if (sessEnd && sessEnd > ex.last) ex.last = sessEnd;
-          sessionActivity.set(ipHash, ex);
-        }
-
-        const inRange = sessStart ? (sessStart >= startDate && sessStart <= endDate) : true;
-        if (inRange) sessionsInRange++;
-        if (!sessEnd || sessEnd >= thirtyDaysAgo) activeSessions30d++;
-      });
-
-      const totalSessions = sessions.length;
-      const uniqueIPs     = sessionActivity.size;
-
-      let newInRange = 0;
-      sessionActivity.forEach(a => { if (a.first >= startDate && a.first <= endDate) newInRange++; });
-
-      let returning = 0;
-      sessionActivity.forEach(a => { if (Math.round((a.last - a.first) / 864e5) >= 1) returning++; });
-
-      const retentionRate = uniqueIPs > 0 ? Math.round((returning / uniqueIPs) * 100) : 0;
-      const responseRate  = totalUserMessages > 0 ? Math.round((totalBotMessages / totalUserMessages) * 100) : 0;
-
-      // Build month labels for the selected range
-      const months = [];
-      const cur    = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-      const rangeEnd = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
-      while (cur <= rangeEnd) {
-        const mk = `${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}`;
-        months.push({ key: mk, label: cur.toLocaleDateString('default', { month: 'short', year: 'numeric' }) });
-        cur.setMonth(cur.getMonth() + 1);
-      }
-
-      // If no months in range have data, widen to show all months that do
-      const hasData = months.some(m => (monthlyInteractions[m.key] || 0) > 0);
-      let finalMonths = months;
-      if (!hasData && Object.keys(monthlyInteractions).length > 0) {
-        const allMks = Object.keys(monthlyInteractions).sort();
-        finalMonths = allMks.map(mk => {
-          const [y, mo] = mk.split('-');
-          const d = new Date(+y, +mo - 1, 1);
-          return { key: mk, label: d.toLocaleDateString('default', { month: 'short', year: 'numeric' }) };
-        });
-      }
-
-      const monthlyData = {
-        labels: finalMonths.map(m => m.label),
-        values: finalMonths.map(m => monthlyInteractions[m.key] || 0)
-      };
-
-      const topSessions = Array.from(sessionMsgCount.entries())
-        .sort((a, b) => b[1] - a[1]).slice(0, 5)
-        .map(([hash, count]) => ({ label: hash.slice(0, 8) + '…', count }));
-
-      return {
-        totalUsers:       uniqueIPs,
-        activeUsers30d:   activeSessions30d,
-        conversations:    sessionsInRange || totalSessions,
-        totalMessages,
-        avgMessages:      totalSessions > 0 ? (totalMessages / totalSessions).toFixed(1) : 0,
-        newUsers:         newInRange,
-        retention:        retentionRate,
-        responseRate,
-        monthlyData,
-        topUsers:         topSessions,
-        userMessages:     totalUserMessages,
-        botMessages:      totalBotMessages,
-        missingTimestamps
-      };
+    function showError(message) {
+      const box = $('errorStatus');
+      box.textContent = message;
+      box.style.display = 'block';
     }
 
-    // ── UI updaters ───────────────────────────────────────────────────────────
-    function updateCards(stats) {
-      document.getElementById('totalUsers').textContent    = stats.totalUsers;
-      document.getElementById('activeUsers').textContent   = stats.activeUsers30d;
-      document.getElementById('conversations').textContent = stats.conversations;
-      document.getElementById('totalMessages').textContent = stats.totalMessages;
-      document.getElementById('avgMessages').textContent   = stats.avgMessages;
-      document.getElementById('newUsers').textContent      = stats.newUsers;
-      document.getElementById('retention').textContent     = stats.retention + '%';
-      document.getElementById('responseRate').textContent  = stats.responseRate + '%';
+    // ── UI ───────────────────────────────────────────────────────────────────
+    function updateCards(s) {
+      $('totalUsers').textContent    = s.total_users;
+      $('activeUsers').textContent   = s.active_users_30d;
+      $('conversations').textContent = s.conversations;
+      $('totalMessages').textContent = s.total_messages;
+      $('avgMessages').textContent   = s.avg_messages;
+      $('newUsers').textContent      = s.new_users;
+      $('retention').textContent     = s.retention + '%';
+      $('responseRate').textContent  = s.response_rate + '%';
     }
 
-    function updateChart(monthlyData) {
-      chart.data.labels              = monthlyData.labels;
-      chart.data.datasets[0].data   = monthlyData.values;
+    // One bar per month in the chosen range, including months with no messages
+    function updateChart(monthly, start, end) {
+      const counts = {};
+      monthly.forEach(m => { counts[m.month] = m.count; });
+
+      const labels = [];
+      const values = [];
+      const [sy, sm] = start.split('-').map(Number);
+      const [ey, em] = end.split('-').map(Number);
+      for (let y = sy, m = sm; y < ey || (y === ey && m <= em); m === 12 ? (y++, m = 1) : m++) {
+        const key = `${y}-${String(m).padStart(2, '0')}`;
+        labels.push(new Date(y, m - 1, 1).toLocaleDateString([], { month: 'short', year: 'numeric' }));
+        values.push(counts[key] || 0);
+      }
+
+      chart.data.labels = labels;
+      chart.data.datasets[0].data = values;
       chart.update();
-      chartCanvas.style.display = monthlyData.labels.length ? 'block' : 'none';
     }
 
-    function updateInsights(stats) {
-      const topUsersList = document.getElementById('topUsers');
-      topUsersList.innerHTML = stats.topUsers.length
-        ? stats.topUsers.map(u => `<li><span>🖥️ ${u.label}</span> <span style="color:var(--accent)">${u.count} msgs</span></li>`).join('')
-        : '<li>No user data available</li>';
+    function updateInsights(s) {
+      const top = s.top_users || [];
+      $('topUsers').innerHTML = top.length
+        ? top.map(u => `<li><span>🖥️ ${esc(u.ip_hash)}…</span><span style="color:var(--accent)">${esc(u.count)} msgs</span></li>`).join('')
+        : '<li>No visitor data yet</li>';
 
-      document.getElementById('messageStats').innerHTML = `
-        <li><span>👤 User messages</span>   <span style="color:var(--accent)">${stats.userMessages}</span></li>
-        <li><span>🤖 Bot messages</span>    <span style="color:var(--primary)">${stats.botMessages}</span></li>
-        <li><span>📊 Total interactions</span> <span>${stats.totalMessages}</span></li>
-        <li><span>💬 Conversations</span>   <span>${stats.conversations}</span></li>
+      $('messageStats').innerHTML = `
+        <li><span>👤 User messages</span><span style="color:var(--accent)">${esc(s.user_messages)}</span></li>
+        <li><span>🤖 Assistant messages</span><span style="color:#EBB2E6">${esc(s.bot_messages)}</span></li>
+        <li><span>📊 Total messages</span><span>${esc(s.total_messages)}</span></li>
+        <li><span>💬 Conversations in range</span><span>${esc(s.conversations)}</span></li>
       `;
     }
 
-    function showLoading() {
-      loadingElem.style.display  = 'flex';
-      chartCanvas.style.display  = 'none';
-    }
-    function hideLoading() {
-      loadingElem.style.display = 'none';
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    // Date as YYYY-MM-DD in the viewer's own time zone (what the date picker expects)
+    function toDay(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    // ── Init ──────────────────────────────────────────────────────────────────
-    document.getElementById('applyDateFilter').addEventListener('click', fetchData);
-    document.getElementById('refreshBtn').addEventListener('click', fetchData);
-
-    document.addEventListener('DOMContentLoaded', () => {
-      initChart();
-      fetchData();
-      refreshTimer = setInterval(fetchData, 600000);
-    });
-
-    window.addEventListener('beforeunload', () => {
-      if (refreshTimer) clearInterval(refreshTimer);
-    });
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
   </script>
 </body>
 </html>
