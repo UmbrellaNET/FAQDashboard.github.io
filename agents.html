@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UmbrellaNet – Agent Activity</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+
+  <style>
+    :root {
+      --bg:#1c1a2e; --primary:#5E185B; --accent:#CE3EC0; --soft:#EBB2E6; --muted:#2b2b44; --text:#f1e6f9; --card:#2a2740;
+      --border:#333; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; }
+
+    /* Menu */
+    .sidebar { width: 240px; background: var(--card); border-right: 1px solid var(--border); padding: 20px; height: 100vh; flex-shrink: 0; }
+    .brand { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+    .logo { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+    .logo-img { width: 60px; height: 60px; object-fit: contain; }
+    .brand h1 { font-size: 18px; color: #fff; }
+    .brand .sub { font-size: 12px; color: #fff; }
+    .nav { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .nav a { color: var(--text); text-decoration: none; padding: 10px; border-radius: 8px; display: flex; align-items: center; }
+    .nav a:hover { background: var(--muted); }
+    .nav a.active { background: var(--primary); color: #fff; }
+    #missedBadge { background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; border-radius: 10px; display: none; align-items: center; justify-content: center; margin-left: auto; padding: 0 5px; }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; overflow: hidden; }
+    .topbar { height: 60px; background: var(--card); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 12px; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { background: transparent; border: 1px solid #444; color: var(--text); padding: 7px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .muted { color: #888; font-size: 13px; }
+
+    .filters { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-bottom: 1px solid var(--border); flex-wrap: wrap; flex-shrink: 0; }
+    .filters select, .filters input { padding: 7px 12px; border-radius: 8px; border: 1px solid #353042; background: var(--card); color: var(--text); font-size: 13px; outline: none; }
+    .btn { padding: 7px 16px; border-radius: 8px; border: none; background: var(--primary); color: #fff; cursor: pointer; font-size: 13px; font-weight: 500; }
+    .btn:hover { opacity: 0.85; }
+    .btn.secondary { background: transparent; border: 1px solid var(--primary); }
+
+    .view { flex: 1; overflow-y: auto; padding: 20px 24px 40px; display: none; }
+    .view.active { display: block; }
+    .view.split.active { display: grid; grid-template-columns: 340px 1fr; padding: 0; overflow: hidden; }
+
+    .error-box { background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.4); color: var(--bad); padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; display: none; }
+
+    /* Cards and tables */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+    .card h3 { font-size: 13px; color: #ccc; font-weight: 500; }
+    .card .value { font-size: 28px; font-weight: 700; color: var(--accent); margin-top: 6px; }
+
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 14px; text-align: left; white-space: nowrap; border-bottom: 1px solid #333; }
+    th { color: #aaa; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr:last-child td { border-bottom: none; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.clickable:hover { background: var(--muted); }
+    tbody tr.selected { background: rgba(94,24,91,0.45); }
+    .agent-cell strong { display: block; font-size: 14px; }
+    .agent-cell span { font-size: 11px; color: #999; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: #666; }
+    .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(74,222,128,0.2); }
+    .section-title { font-size: 14px; color: var(--soft); margin: 4px 0 10px; }
+    .empty { padding: 30px; text-align: center; color: #777; font-size: 14px; }
+
+    /* Live chats */
+    .list { background: var(--card); border-right: 1px solid var(--border); overflow-y: auto; }
+    .item { padding: 13px 16px; border-bottom: 1px solid #2e2b45; cursor: pointer; }
+    .item:hover { background: var(--muted); }
+    .item.active { background: var(--primary); }
+    .item .top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .item .who { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+    .item .time { font-size: 11px; color: #888; white-space: nowrap; }
+    .item.active .time { color: #ddd; }
+    .item .meta { font-size: 12px; color: #bbb; }
+    .item.active .meta { color: #eee; }
+    .tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.4px; margin-right: 6px; }
+    .tag.agent { background: rgba(74,222,128,0.15); color: var(--ok); }
+    .tag.none { background: rgba(248,113,113,0.15); color: var(--bad); }
+    .tag.live { background: rgba(251,191,36,0.15); color: var(--warn); }
+
+    .transcript { display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(180deg, #211f38, #1c1a2e); min-width: 0; }
+    .t-head { padding: 16px 22px; background: var(--card); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .t-head h3 { font-size: 16px; margin-bottom: 8px; overflow-wrap: anywhere; }
+    .t-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; color: #aaa; }
+    .t-meta b { color: var(--soft); font-weight: 600; }
+    .t-body { flex: 1; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; }
+    .bubble { max-width: 75%; width: fit-content; padding: 8px 13px; border-radius: 16px; font-size: 14px; line-height: 1.4; }
+    .bubble .who { font-size: 10px; font-weight: 700; color: #999; margin-bottom: 2px; }
+    .bubble .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .bubble .ts { font-size: 10px; color: #999; margin-top: 3px; text-align: right; }
+    .bubble.visitor { align-self: flex-start; background: rgba(129,140,248,0.2); border-bottom-left-radius: 5px; }
+    .bubble.agent { align-self: flex-end; background: rgba(104,61,102,0.85); border-bottom-right-radius: 5px; }
+    .notice { text-align: center; font-size: 12px; color: #999; padding: 5px 14px; border: 1px dashed rgba(206,62,192,0.4); border-radius: 20px; align-self: center; max-width: 90%; }
+    .placeholder { margin: auto; color: #666; text-align: center; padding: 30px; }
+
+    .loading { display: flex; gap: 5px; justify-content: center; padding: 30px; }
+    .loading span { width: 7px; height: 7px; border-radius: 50%; background: #888; animation: db 1.4s infinite ease-in-out; }
+    .loading span:nth-child(2) { animation-delay: .2s; } .loading span:nth-child(3) { animation-delay: .4s; }
+    @keyframes db { 0%,80%,100% { transform: scale(.8); opacity: .4; } 40% { transform: scale(1.2); opacity: 1; } }
+
+    @media (max-width: 1000px) { .sidebar { display: none; } .view.split.active { grid-template-columns: 280px 1fr; } }
+    @media (max-width: 700px) { .view.split.active { grid-template-columns: 1fr; } .transcript { display: none; } }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo"><img src="img/logo.svg" alt="" class="logo-img"></div>
+    <div>
+      <h1>UmbrellaNet</h1>
+      <div class="sub">Admin Dashboard</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="chats.html">Chats</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="agent.html">Agent</a>
+    <a href="agents.html" class="active">Agent Activity</a>
+    <a href="missed.html">Missed Agent Requests <span id="missedBadge">0</span></a>
+    <a href="index2.html">Dashboard</a>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="tabs">
+      <button class="tab active" id="tabActivity" type="button">Agent activity</button>
+      <button class="tab" id="tabChats" type="button">Live chats</button>
+    </div>
+    <div class="muted" id="lastUpdated">Last updated: –</div>
+  </div>
+
+  <div class="filters">
+    <input type="date" id="startDate" aria-label="Start date">
+    <span class="muted">to</span>
+    <input type="date" id="endDate" aria-label="End date">
+    <select id="agentFilter" aria-label="Agent" style="display:none;"><option value="">All agents</option></select>
+    <select id="statusFilter" aria-label="Status" style="display:none;">
+      <option value="">All requests</option>
+      <option value="attended">Attended by an agent</option>
+      <option value="unanswered">Unanswered</option>
+    </select>
+    <button class="btn" id="applyBtn" type="button">Apply</button>
+    <button class="btn secondary" id="refreshBtn" type="button">↻ Refresh</button>
+  </div>
+
+  <!-- Agent activity -->
+  <div class="view active" id="viewActivity">
+    <div class="error-box" id="activityError"></div>
+    <div class="cards">
+      <div class="card"><h3>🟢 Agents online now</h3><div class="value" id="cardOnline">0</div></div>
+      <div class="card"><h3>⏱️ Total time online</h3><div class="value" id="cardTime">0m</div></div>
+      <div class="card"><h3>💬 Chats attended</h3><div class="value" id="cardChats">0</div></div>
+      <div class="card"><h3>📨 Agent messages sent</h3><div class="value" id="cardMessages">0</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Agent</th><th>Sessions</th><th>Total online</th><th>Avg session</th><th>Days active</th>
+            <th>Last online</th><th>Chats attended</th><th>Avg chat length</th><th>Messages sent</th>
+          </tr>
+        </thead>
+        <tbody id="agentRows"><tr><td colspan="9"><div class="loading"><span></span><span></span><span></span></div></td></tr></tbody>
+      </table>
+    </div>
+
+    <div id="sessionsBox" style="display:none;">
+      <div class="section-title" id="sessionsTitle">Sessions</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Went online</th><th>Went offline</th><th>Time online</th></tr></thead>
+          <tbody id="sessionRows"></tbody>
+        </table>
+      </div>
+      <div class="muted">If an agent closes the page without clicking Go Offline, the session ends at their last signal (within about a minute of the page closing).</div>
+    </div>
+  </div>
+
+  <!-- Live chats -->
+  <div class="view split" id="viewChats">
+    <div class="list" id="chatList"></div>
+    <div class="transcript" id="transcript">
+      <div class="placeholder">Select a chat to read it</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+<script src="js/firebase-init.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth-guard.js"></script>
+<script src="js/missed-badge.js"></script>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const LOADING = '<div class="loading"><span></span><span></span><span></span></div>';
+  const ONLINE_GAP_MS = 60 * 1000;     // a session with no recent signal and no end time is treated as closed
+
+  let tab = 'activity';
+  let agents = [];                     // rows from the stats call
+  let onlineNow = new Set();
+  let selectedAgent = null;            // email whose sessions are shown
+  let chats = [];
+  let activeChatId = null;
+  let transcriptToken = 0;
+  let sessionsToken = 0;
+  let loadToken = 0;
+  let refreshTimer = null;
+
+  // Default range: the last 30 days
+  const today = new Date();
+  const monthAgo = new Date();
+  monthAgo.setDate(monthAgo.getDate() - 30);
+  $('startDate').value = toDay(monthAgo);
+  $('endDate').value = toDay(today);
+
+  requireSignIn(() => {
+    startMissedBadge();
+    load();
+    refreshTimer = setInterval(() => { if (tab === 'activity') load(true); }, 30000);
+  });
+  window.addEventListener('beforeunload', () => { if (refreshTimer) clearInterval(refreshTimer); });
+
+  // ── Tabs and filters ───────────────────────────────────────────────────────
+  $('tabActivity').addEventListener('click', () => setTab('activity'));
+  $('tabChats').addEventListener('click', () => setTab('chats'));
+  $('applyBtn').addEventListener('click', () => load());
+  $('refreshBtn').addEventListener('click', () => load());
+
+  function setTab(name) {
+    tab = name;
+    $('tabActivity').classList.toggle('active', name === 'activity');
+    $('tabChats').classList.toggle('active', name === 'chats');
+    $('viewActivity').classList.toggle('active', name === 'activity');
+    $('viewChats').classList.toggle('active', name === 'chats');
+    $('agentFilter').style.display = name === 'chats' ? '' : 'none';
+    $('statusFilter').style.display = name === 'chats' ? '' : 'none';
+    load();
+  }
+
+  function range() {
+    const start = $('startDate').value, end = $('endDate').value;
+    if (!start || !end || start > end) return null;
+    return `start=${start}&end=${end}`;
+  }
+
+  function load(quiet) {
+    if (!range()) { showError('Please choose a start date that is on or before the end date.'); return; }
+    return tab === 'activity' ? loadActivity(quiet) : loadChats(quiet);
+  }
+
+  function showError(message) {
+    const box = $('activityError');
+    box.textContent = message;
+    box.style.display = message ? 'block' : 'none';
+  }
+
+  function errorText(err) {
+    return err.status === 403 ? 'Your account is not approved to view this page.' : 'Error: ' + err.message;
+  }
+
+  // ── Agent activity ─────────────────────────────────────────────────────────
+  async function loadActivity(quiet) {
+    const token = ++loadToken;
+    showError('');
+    if (!quiet) $('agentRows').innerHTML = `<tr><td colspan="9">${LOADING}</td></tr>`;
+    try {
+      const data = await api(`/api/admin/agents/stats?${range()}`);
+      if (token !== loadToken) return;
+      agents = data.agents || [];
+      onlineNow = new Set(data.online_now || []);
+      renderActivity();
+      fillAgentFilter();
+      if (selectedAgent) loadSessions(selectedAgent, true);
+      $('lastUpdated').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
+    } catch (err) {
+      if (token !== loadToken) return;
+      showError(errorText(err));
+      $('agentRows').innerHTML = '';
+    }
+  }
+
+  function renderActivity() {
+    $('cardOnline').textContent = onlineNow.size;
+    $('cardTime').textContent = fmtDuration(agents.reduce((n, a) => n + a.online_seconds, 0));
+    $('cardChats').textContent = agents.reduce((n, a) => n + a.chats_handled, 0);
+    $('cardMessages').textContent = agents.reduce((n, a) => n + a.messages_sent, 0);
+
+    const body = $('agentRows');
+    if (!agents.length) {
+      body.innerHTML = '<tr><td colspan="9"><div class="empty">No agent activity in this date range.</div></td></tr>';
+      return;
+    }
+
+    body.innerHTML = '';
+    agents.forEach(a => {
+      const on = onlineNow.has(a.agent_email);
+      const tr = document.createElement('tr');
+      tr.className = 'clickable' + (a.agent_email === selectedAgent ? ' selected' : '');
+      tr.innerHTML = `
+        <td class="agent-cell"><strong><span class="dot ${on ? 'on' : ''}"></span>${esc(a.agent_name || a.agent_email)}</strong><span>${esc(a.agent_email)}${on ? ' · online now' : ''}</span></td>
+        <td>${esc(a.sessions)}</td>
+        <td>${esc(fmtDuration(a.online_seconds))}</td>
+        <td>${esc(fmtDuration(a.avg_session_seconds))}</td>
+        <td>${esc(a.days_active)}</td>
+        <td>${esc(on ? 'Now' : fmtDateTime(a.last_online))}</td>
+        <td>${esc(a.chats_handled)}</td>
+        <td>${esc(a.chats_handled ? fmtDuration(a.avg_chat_seconds) : '–')}</td>
+        <td>${esc(a.messages_sent)}</td>`;
+      tr.addEventListener('click', () => { selectedAgent = a.agent_email; renderActivity(); loadSessions(a.agent_email); });
+      body.appendChild(tr);
+    });
+  }
+
+  async function loadSessions(email, quiet) {
+    const token = ++sessionsToken;
+    const agent = agents.find(a => a.agent_email === email);
+    $('sessionsBox').style.display = 'block';
+    $('sessionsTitle').textContent = 'Sessions for ' + (agent ? (agent.agent_name || email) : email);
+    if (!quiet) $('sessionRows').innerHTML = `<tr><td colspan="3">${LOADING}</td></tr>`;
+    try {
+      const data = await api(`/api/admin/agents/sessions?${range()}&agent_email=${encodeURIComponent(email)}`);
+      if (token !== sessionsToken) return;
+      const rows = data.sessions || [];
+      if (!rows.length) { $('sessionRows').innerHTML = '<tr><td colspan="3"><div class="empty">No sessions in this range.</div></td></tr>'; return; }
+
+      $('sessionRows').innerHTML = rows.map(s => {
+        const lastSeen = new Date(s.last_seen).getTime();
+        const open = !s.ended_at && (Date.now() - lastSeen) < ONLINE_GAP_MS;
+        const end = s.ended_at || s.last_seen;
+        const seconds = Math.max(0, Math.round((new Date(end) - new Date(s.started_at)) / 1000));
+        return `<tr>
+          <td>${esc(fmtDateTime(s.started_at))}</td>
+          <td>${open ? '<span class="dot on"></span>Online now' : esc(fmtDateTime(end))}</td>
+          <td>${esc(fmtDuration(seconds))}</td>
+        </tr>`;
+      }).join('');
+    } catch (err) {
+      if (token !== sessionsToken) return;
+      $('sessionRows').innerHTML = `<tr><td colspan="3"><div class="empty">${esc(errorText(err))}</div></td></tr>`;
+    }
+  }
+
+  function fillAgentFilter() {
+    const select = $('agentFilter');
+    const current = select.value;
+    select.innerHTML = '<option value="">All agents</option>';
+    agents.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a.agent_email;
+      opt.textContent = a.agent_name || a.agent_email;
+      select.appendChild(opt);
+    });
+    select.value = current;
+  }
+
+  // ── Live chats ─────────────────────────────────────────────────────────────
+  async function loadChats() {
+    const token = ++loadToken;
+    $('chatList').innerHTML = LOADING;
+    try {
+      // The agent list fills the filter. Load it once if we do not have it yet.
+      if (!agents.length) {
+        const s = await api(`/api/admin/agents/stats?${range()}`);
+        agents = s.agents || [];
+        fillAgentFilter();
+      }
+
+      let qs = range();
+      if ($('agentFilter').value) qs += '&agent_email=' + encodeURIComponent($('agentFilter').value);
+      if ($('statusFilter').value) qs += '&status=' + $('statusFilter').value;
+      const data = await api('/api/admin/live/history?' + qs);
+      if (token !== loadToken) return;
+      chats = data.chats || [];
+      renderChatList();
+      $('lastUpdated').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
+    } catch (err) {
+      if (token !== loadToken) return;
+      $('chatList').innerHTML = `<div class="empty">${esc(errorText(err))}</div>`;
+    }
+  }
+
+  function renderChatList() {
+    const list = $('chatList');
+    if (!chats.length) { list.innerHTML = '<div class="empty">No live chats in this range.</div>'; return; }
+
+    list.innerHTML = '';
+    chats.forEach(c => {
+      const item = document.createElement('div');
+      item.className = 'item' + (c.id === activeChatId ? ' active' : '');
+      item.dataset.id = c.id;
+
+      const attended = !!c.accepted_at;
+      const tag = c.status === 'live' ? '<span class="tag live">Live now</span>'
+        : attended ? `<span class="tag agent">${esc(c.agent_name || c.agent_email)}</span>`
+        : '<span class="tag none">Unanswered</span>';
+      const seconds = attended ? chatSeconds(c) : null;
+
+      item.innerHTML = `
+        <div class="top"><span class="who">${esc(c.customer_name || 'Customer')}</span><span class="time">${esc(fmtDateTime(c.created_at))}</span></div>
+        <div class="meta">${tag}${seconds != null ? esc(fmtDuration(seconds)) + ' · ' : ''}${esc(c.user_messages)} visitor / ${esc(c.agent_messages)} agent messages</div>`;
+      item.addEventListener('click', () => openChat(c.id));
+      list.appendChild(item);
+    });
+  }
+
+  async function openChat(id) {
+    activeChatId = id;
+    document.querySelectorAll('#chatList .item').forEach(el => el.classList.toggle('active', el.dataset.id === id));
+    const token = ++transcriptToken;
+    $('transcript').innerHTML = LOADING;
+
+    try {
+      const data = await api(`/api/admin/live/chats/${encodeURIComponent(id)}/transcript`);
+      if (token !== transcriptToken) return;
+      renderTranscript(data.chat, data.messages || []);
+    } catch (err) {
+      if (token !== transcriptToken) return;
+      $('transcript').innerHTML = `<div class="placeholder">${esc(errorText(err))}</div>`;
+    }
+  }
+
+  function renderTranscript(c, messages) {
+    const attended = !!c.accepted_at;
+    const waited = attended ? Math.max(0, Math.round((new Date(c.accepted_at) - new Date(c.created_at)) / 1000)) : null;
+
+    $('transcript').innerHTML = `
+      <div class="t-head">
+        <h3>${esc(c.customer_name || 'Customer')}</h3>
+        <div class="t-meta">
+          <span>Attended by: <b>${attended ? esc(c.agent_name || c.agent_email) : 'nobody'}</b></span>
+          ${attended ? `<span>Agent email: <b>${esc(c.agent_email)}</b></span>` : ''}
+          <span>Requested: <b>${esc(fmtDateTime(c.created_at))}</b></span>
+          ${attended ? `<span>Waited: <b>${esc(fmtDuration(waited))}</b></span><span>Chat length: <b>${esc(fmtDuration(chatSeconds(c)))}</b></span>` : ''}
+          <span>Status: <b>${esc(c.status)}</b></span>
+        </div>
+      </div>
+      <div class="t-body" id="tBody"></div>`;
+
+    const body = $('tBody');
+    if (!messages.length) {
+      body.innerHTML = '<div class="placeholder">No messages in this chat.</div>';
+      return;
+    }
+
+    messages.forEach(m => {
+      if (m.sender === 'system') {
+        const n = document.createElement('div');
+        n.className = 'notice';
+        n.textContent = m.text;
+        body.appendChild(n);
+        return;
+      }
+      const isAgent = m.sender === 'agent';
+      const b = document.createElement('div');
+      b.className = 'bubble ' + (isAgent ? 'agent' : 'visitor');
+
+      const who = document.createElement('div');
+      who.className = 'who';
+      who.textContent = isAgent ? (c.agent_name || 'Agent') : (c.customer_name || 'Visitor');
+      const text = document.createElement('div');
+      text.className = 'text';
+      text.textContent = m.text;
+      const ts = document.createElement('div');
+      ts.className = 'ts';
+      ts.textContent = new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      b.append(who, text, ts);
+      body.appendChild(b);
+    });
+    body.scrollTop = 0;
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function chatSeconds(c) {
+    const end = c.ended_at ? new Date(c.ended_at) : new Date();
+    return Math.max(0, Math.round((end - new Date(c.accepted_at)) / 1000));
+  }
+
+  function fmtDuration(totalSeconds) {
+    const s = Math.max(0, Math.round(Number(totalSeconds) || 0));
+    if (s < 60) return s + 's';
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + 'm' + (s % 60 ? ' ' + (s % 60) + 's' : '');
+    const h = Math.floor(m / 60);
+    return h + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '');
+  }
+
+  function fmtDateTime(iso) {
+    const d = iso ? new Date(iso) : null;
+    return d && !isNaN(d) ? d.toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+  }
+
+  function toDay(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
