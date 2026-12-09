@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UmbrellaNet – Manage Agents</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo.svg">
+
+  <style>
+    :root {
+      --bg:#1c1a2e; --primary:#5E185B; --accent:#CE3EC0; --soft:#EBB2E6; --muted:#2b2b44; --text:#f1e6f9; --card:#2a2740;
+      --border:#333; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; }
+
+    .sidebar { width: 240px; background: var(--card); border-right: 1px solid var(--border); padding: 20px; height: 100vh; flex-shrink: 0; }
+    .brand { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+    .logo { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; }
+    .logo-img { width: 60px; height: 60px; object-fit: contain; }
+    .brand h1 { font-size: 18px; color: #fff; }
+    .brand .sub { font-size: 12px; color: #fff; }
+    .nav { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .nav a { color: var(--text); text-decoration: none; padding: 10px; border-radius: 8px; display: flex; align-items: center; }
+    .nav a:hover { background: var(--muted); }
+    .nav a.active { background: var(--primary); color: #fff; }
+    #missedBadge { background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; border-radius: 10px; display: none; align-items: center; justify-content: center; margin-left: auto; padding: 0 5px; }
+
+    .main { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; overflow: hidden; }
+    .topbar { height: 60px; background: var(--card); display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .muted { color: #888; font-size: 13px; }
+    .content { flex: 1; overflow-y: auto; padding: 22px 24px 50px; max-width: 1100px; width: 100%; }
+
+    #message { display: none; padding: 12px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+    #message.success { display: block; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.4); color: var(--ok); }
+    #message.error { display: block; background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.4); color: var(--bad); }
+
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; }
+    .panel h2 { font-size: 15px; color: var(--soft); margin-bottom: 12px; }
+    .add-form { display: grid; grid-template-columns: 2fr 1.4fr 1fr auto; gap: 10px; align-items: end; }
+    .add-form label { display: block; font-size: 12px; color: #aaa; margin-bottom: 5px; }
+    input[type=text], input[type=email], select { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #444; background: var(--bg); color: var(--text); font-size: 14px; outline: none; }
+    input:focus, select:focus { border-color: var(--accent); }
+    .btn { padding: 9px 18px; border-radius: 8px; border: none; background: var(--primary); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn.small { padding: 5px 11px; font-size: 12px; }
+    .btn.outline { background: transparent; border: 1px solid #555; color: var(--text); }
+    .btn.danger { background: transparent; border: 1px solid var(--bad); color: var(--bad); }
+    .hint { font-size: 13px; color: #999; margin-top: 12px; line-height: 1.5; }
+
+    .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #333; vertical-align: middle; }
+    th { color: #aaa; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr.disabled-row td { opacity: 0.55; }
+    .person strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+    .person span { font-size: 12px; color: #999; overflow-wrap: anywhere; }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: #666; }
+    .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(74,222,128,0.2); }
+    .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 6px; }
+    .tag.active { background: rgba(74,222,128,0.15); color: var(--ok); }
+    .tag.disabled { background: rgba(248,113,113,0.15); color: var(--bad); }
+    .tag.owner { background: rgba(206,62,192,0.2); color: var(--soft); }
+    td.actions { white-space: nowrap; }
+    td.actions .btn { margin-right: 6px; }
+    td select { width: auto; padding: 6px 10px; font-size: 13px; }
+    .empty { padding: 30px; text-align: center; color: #777; }
+    .loading { display: flex; gap: 5px; justify-content: center; padding: 30px; }
+    .loading span { width: 7px; height: 7px; border-radius: 50%; background: #888; animation: db 1.4s infinite ease-in-out; }
+    .loading span:nth-child(2) { animation-delay: .2s; } .loading span:nth-child(3) { animation-delay: .4s; }
+    @keyframes db { 0%,80%,100% { transform: scale(.8); opacity: .4; } 40% { transform: scale(1.2); opacity: 1; } }
+
+    @media (max-width: 1000px) { .sidebar { display: none; } .add-form { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .add-form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo"><img src="img/logo.svg" alt="" class="logo-img"></div>
+    <div>
+      <h1>UmbrellaNet</h1>
+      <div class="sub">Admin Dashboard</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="chats.html">Chats</a>
+    <a href="analytics.html">Analytics</a>
+    <a href="agent.html">Agent</a>
+    <a href="agents.html" data-admin-only>Agent Activity</a>
+    <a href="manage-agents.html" class="active" data-admin-only>Manage Agents</a>
+    <a href="missed.html">Missed Agent Requests <span id="missedBadge">0</span></a>
+    <a href="index2.html">Dashboard</a>
+  </nav>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div>👥 Manage Agents</div>
+    <div class="muted" id="count"></div>
+  </div>
+
+  <div class="content">
+    <div id="message" role="status"></div>
+
+    <div class="panel">
+      <h2>Add a team member</h2>
+      <div class="add-form">
+        <div><label for="newEmail">Email address</label><input type="email" id="newEmail" placeholder="name@company.com" autocomplete="off" maxlength="200"></div>
+        <div><label for="newName">Name (optional)</label><input type="text" id="newName" placeholder="Sarah" autocomplete="off" maxlength="100"></div>
+        <div>
+          <label for="newRole">Role</label>
+          <select id="newRole">
+            <option value="agent">Agent</option>
+            <option value="admin">Administrator</option>
+          </select>
+        </div>
+        <button class="btn" id="addBtn" type="button">Add</button>
+      </div>
+      <p class="hint">
+        <b>Agents</b> can take live chats, read saved chats, see analytics and follow up on missed requests.
+        <b>Administrators</b> can also see agent activity and manage the team.
+        The person signs in with this email address, using Google or by registering on the Register page, and must verify their email.
+      </p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Person</th><th>Role</th><th>Status</th><th>Added</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="rows"><tr><td colspan="5"><div class="loading"><span></span><span></span><span></span></div></td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
+<script src="js/firebase-init.js"></script>
+<script src="js/api.js"></script>
+<script src="js/role.js"></script>
+<script src="js/auth-guard.js"></script>
+<script src="js/missed-badge.js"></script>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  let staff = [];
+  let owners = [];
+  let onlineNow = new Set();
+  let myEmail = '';
+
+  requireSignIn(async () => {
+    startMissedBadge();
+    const role = await initRole();
+    if (role !== 'admin') { window.location.replace('index2.html'); return; }   // administrators only
+    load();
+    setInterval(load, 30000);
+  });
+
+  // ── Load and show ──────────────────────────────────────────────────────────
+  async function load() {
+    try {
+      const data = await api('/api/admin/staff');
+      staff = data.staff || [];
+      owners = data.owners || [];
+      onlineNow = new Set(data.online_now || []);
+      myEmail = data.me || '';
+      render();
+    } catch (err) {
+      showMessage(err.status === 403 ? 'Only administrators can manage agents.' : 'Error: ' + err.message, 'error');
+      $('rows').innerHTML = '';
+    }
+  }
+
+  function render() {
+    $('count').textContent = `${owners.length + staff.length} people · ${onlineNow.size} online`;
+    const body = $('rows');
+    body.innerHTML = '';
+
+    if (!owners.length && !staff.length) {
+      body.innerHTML = '<tr><td colspan="5"><div class="empty">Nobody has been added yet.</div></td></tr>';
+      return;
+    }
+
+    owners.forEach(email => body.appendChild(row({
+      email, name: null, role: 'admin', active: true, created_at: null, owner: true
+    })));
+    staff.forEach(p => body.appendChild(row(p)));
+  }
+
+  function row(p) {
+    const isMe = p.email === myEmail;
+    const on = onlineNow.has(p.email);
+    const tr = document.createElement('tr');
+    if (!p.active) tr.className = 'disabled-row';
+
+    const person = document.createElement('td');
+    person.className = 'person';
+    person.innerHTML = `<strong><span class="dot ${on ? 'on' : ''}"></span>${esc(p.name || p.email)}${isMe ? ' (you)' : ''}</strong><span>${p.name ? esc(p.email) : ''}${on ? (p.name ? ' · ' : '') + 'online now' : ''}</span>`;
+
+    const roleCell = document.createElement('td');
+    if (p.owner) {
+      roleCell.innerHTML = '<span class="tag owner">Owner</span>';
+    } else {
+      const select = document.createElement('select');
+      select.innerHTML = '<option value="agent">Agent</option><option value="admin">Administrator</option>';
+      select.value = p.role;
+      select.disabled = isMe;
+      select.title = isMe ? "You can't change your own role" : '';
+      select.addEventListener('change', () => update(p.email, { role: select.value }, 'Role updated.', select));
+      roleCell.appendChild(select);
+    }
+
+    const statusCell = document.createElement('td');
+    statusCell.innerHTML = p.owner ? '<span class="tag active">Active</span>'
+      : `<span class="tag ${p.active ? 'active' : 'disabled'}">${p.active ? 'Active' : 'Disabled'}</span>`;
+
+    const added = document.createElement('td');
+    added.textContent = p.owner ? 'Server settings' : fmtDate(p.created_at);
+
+    const actions = document.createElement('td');
+    actions.className = 'actions';
+    if (p.owner) {
+      actions.innerHTML = '<span class="muted">Managed in the server settings</span>';
+    } else {
+      actions.append(
+        button('Rename', 'outline', () => rename(p)),
+        button(p.active ? 'Disable' : 'Enable', 'outline', () => update(p.email, { active: !p.active }, p.active ? 'Access disabled.' : 'Access restored.'), isMe && p.active),
+        button('Remove', 'danger', () => remove(p), isMe)
+      );
+    }
+
+    tr.append(person, roleCell, statusCell, added, actions);
+    return tr;
+  }
+
+  function button(label, kind, onClick, disabled) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn small ' + kind;
+    b.textContent = label;
+    b.disabled = !!disabled;
+    if (disabled) b.title = "You can't do this to your own account";
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  $('addBtn').addEventListener('click', async () => {
+    const email = $('newEmail').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showMessage('Please enter a valid email address.', 'error'); return; }
+
+    $('addBtn').disabled = true;
+    try {
+      await api('/api/admin/staff', { method: 'POST', body: { email, name: $('newName').value.trim(), role: $('newRole').value } });
+      $('newEmail').value = '';
+      $('newName').value = '';
+      $('newRole').value = 'agent';
+      showMessage(`${email} was added. They can now sign in with that email address.`, 'success');
+      await load();
+    } catch (err) {
+      showMessage(err.message, 'error');
+    } finally {
+      $('addBtn').disabled = false;
+    }
+  });
+
+  async function update(email, changes, successText, control) {
+    try {
+      await api('/api/admin/staff/' + encodeURIComponent(email), { method: 'PATCH', body: changes });
+      showMessage(successText, 'success');
+    } catch (err) {
+      showMessage(err.message, 'error');
+    }
+    await load();      // also puts a dropdown back to its saved value after a refusal
+  }
+
+  function rename(p) {
+    const name = prompt('Name for ' + p.email, p.name || '');
+    if (name === null) return;
+    update(p.email, { name: name.trim() }, 'Name updated.');
+  }
+
+  async function remove(p) {
+    if (!confirm(`Remove ${p.name || p.email}? They will lose access straight away, and any live chat they are in will end. Their past chats stay in the history.`)) return;
+    try {
+      await api('/api/admin/staff/' + encodeURIComponent(p.email), { method: 'DELETE' });
+      showMessage(`${p.email} was removed.`, 'success');
+    } catch (err) {
+      showMessage(err.message, 'error');
+    }
+    await load();
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function showMessage(text, type) {
+    const box = $('message');
+    box.textContent = text;
+    box.className = type;
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function fmtDate(iso) {
+    const d = iso ? new Date(iso) : null;
+    return d && !isNaN(d) ? d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
