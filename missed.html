@@ -135,7 +135,8 @@
     <a href="chats.html">Chats</a>
     <a href="analytics.html">Analytics</a>
     <a href="agent.html">Agent</a>
-    <a href="agents.html">Agent Activity</a>
+    <a href="agents.html" data-admin-only>Agent Activity</a>
+    <a href="manage-agents.html" data-admin-only>Manage Agents</a>
     <a href="missed.html" class="active">Missed Requests <span class="nav-badge hidden" id="navBadge">0</span></a>
     <a href="index2.html">Dashboard</a>
   </nav>
@@ -188,6 +189,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
 <script src="js/firebase-init.js"></script>
 <script src="js/api.js"></script>
+  <script src="js/role.js"></script>
 <script src="js/auth-guard.js"></script>
 
 <script>
@@ -212,6 +214,7 @@ let activeId = null;
 let detailToken = 0;    // ignores a slow answer after another request was opened
 
 requireSignIn(() => {
+  initRole();
   loadRequests();
   setInterval(loadRequests, 60000);
 });
