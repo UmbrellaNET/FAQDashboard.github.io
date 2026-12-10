@@ -86,7 +86,8 @@
             <li class="nav-item"><a href="chats.html" class="nav-link">Chats</a></li>
             <li class="nav-item"><a href="analytics.html" class="nav-link">Analytics</a></li>
             <li class="nav-item"><a href="agent.html" class="nav-link">Agent</a></li>
-            <li class="nav-item"><a href="agents.html" class="nav-link">Agent Activity</a></li>
+            <li class="nav-item" data-admin-only><a href="agents.html" class="nav-link">Agent Activity</a></li>
+            <li class="nav-item" data-admin-only><a href="manage-agents.html" class="nav-link">Manage Agents</a></li>
             <li class="nav-item">
               <a href="missed.html" class="nav-link">Agent Requests <span id="missedBadge">0</span></a>
             </li>
@@ -152,12 +153,14 @@
   <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-auth-compat.js"></script>
   <script src="js/firebase-init.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/role.js"></script>
   <script src="js/auth-guard.js"></script>
   <script src="js/missed-badge.js"></script>
 
   <script>
     requireSignIn(() => {
       document.body.classList.remove('auth-pending');
+      initRole();
       startMissedBadge();
     });
 
